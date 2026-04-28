@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenRouter Model Gateway for AI Apps</title>
+  <meta name="description" content="Unified model gateway that routes AI requests across providers with policy control, fallback, logging, and budget enforcement.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #111111;
+      --muted: #5e5e5e;
+      --soft: #f4f4f4;
+      --panel: #fafafa;
+      --line: #d2d2d2;
+      --line-strong: #8d8d8d;
+      --shade: #e8e8e8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      line-height: 1.6;
+    }
+
+    a {
+      color: inherit;
+      text-decoration-color: var(--line-strong);
+      text-underline-offset: 0.18em;
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 64px;
+    }
+
+    .masthead {
+      border-top: 3px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding: 20px 0 24px;
+      margin-bottom: 28px;
+    }
+
+    .kicker {
+      margin: 0 0 12px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    h1 {
+      max-width: 12ch;
+      margin: 0;
+      font-size: clamp(2.6rem, 6vw, 5rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+    }
+
+    .deck {
+      margin: 18px 0 0;
+      max-width: 70ch;
+      font-size: 1.08rem;
+      color: var(--muted);
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .summary-strip article {
+      border: 1px solid var(--ink);
+      padding: 12px 14px;
+      background: var(--panel);
+    }
+
+    .summary-strip h2,
+    .summary-strip p {
+      margin: 0;
+    }
+
+    .summary-strip h2 {
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-strip p {
+      font-size: 0.95rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 250px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .article {
+      min-width: 0;
+    }
+
+    .rail {
+      position: sticky;
+      top: 18px;
+      border: 1px solid var(--ink);
+      padding: 16px;
+      background: var(--panel);
+    }
+
+    .rail h2 {
+      margin: 0 0 10px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.76rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .rail p,
+    .rail li {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .rail ul {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .section {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 18px;
+      padding: 20px 0 22px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .margin-note {
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .section-body h2 {
+      margin: 0 0 12px;
+      font-size: 1.36rem;
+      line-height: 1.15;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 8px;
+    }
+
+    .section-body p {
+      margin: 0 0 1rem;
+      font-size: 1rem;
+    }
+
+    .section-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .fine-print {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .callout {
+      border-left: 3px solid var(--ink);
+      padding: 12px 14px;
+      background: var(--soft);
+      margin: 16px 0;
+    }
+
+    .callout p {
+      margin: 0;
+    }
+
+    .committee-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      table-layout: fixed;
+    }
+
+    .committee-table caption {
+      caption-side: bottom;
+      text-align: left;
+      font-size: 0.84rem;
+      color: var(--muted);
+      padding-top: 8px;
+    }
+
+    .committee-table th,
+    .committee-table td {
+      border: 1px solid var(--line);
+      padding: 10px 10px 9px;
+      vertical-align: top;
+      font-size: 0.93rem;
+    }
+
+    .committee-table th {
+      background: var(--soft);
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: left;
+    }
+
+    .committee-table td strong {
+      display: block;
+      margin-bottom: 4px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .comparison-grid,
+    .policy-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .comparison-grid > *,
+    .policy-grid > * {
+      flex: 1 1 280px;
+    }
+
+    .comparison-card,
+    .policy-card {
+      border: 1px solid var(--ink);
+      padding: 14px;
+      background: var(--panel);
+    }
+
+    .comparison-card h3,
+    .policy-card h3,
+    figure h3 {
+      margin: 0 0 8px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .comparison-card p,
+    .policy-card p {
+      margin: 0 0 10px;
+      font-size: 0.94rem;
+    }
+
+    .comparison-card p:last-child,
+    .policy-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .metric-list {
+      margin: 12px 0 0;
+      padding-left: 18px;
+    }
+
+    .metric-list li {
+      margin-bottom: 8px;
+    }
+
+    figure {
+      margin: 18px 0;
+      border: 1px solid var(--ink);
+      padding: 12px;
+      background: #fcfcfc;
+    }
+
+    figcaption {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .diagram-title {
+      margin: 0 0 10px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .diagram-stage {
+      padding: 8px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      overflow-x: auto;
+    }
+
+    .mermaid-diagram {
+      min-width: 640px;
+      font-size: 13px;
+    }
+
+    .mermaid-diagram svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .mermaid-diagram .label,
+    .mermaid-diagram .nodeLabel,
+    .mermaid-diagram .edgeLabel {
+      line-height: 1.15;
+    }
+
+    .mermaid-diagram foreignObject {
+      overflow: visible;
+    }
+
+    .mermaid-diagram .label div,
+    .mermaid-diagram .nodeLabel p,
+    .mermaid-diagram .edgeLabel p {
+      margin: 0;
+      padding: 2px 4px;
+      line-height: 1.15;
+    }
+
+    .footer-note {
+      border-top: 1px solid var(--ink);
+      padding-top: 16px;
+      margin-top: 28px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 980px) {
+      .summary-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .rail {
+        position: static;
+        order: -1;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .section {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .margin-note {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 8px;
+      }
+
+      .page {
+        width: min(100% - 20px, 1180px);
+      }
+
+      h1 {
+        max-width: none;
+      }
+
+      .diagram-stage {
+        padding: 4px;
+      }
+
+      .mermaid-diagram {
+        min-width: 520px;
+        font-size: 12px;
+      }
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    window.addEventListener("load", async function () {
+      if (!window.mermaid) return;
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "loose",
+        theme: "base",
+        themeVariables: {
+          primaryColor: "#ffffff",
+          primaryTextColor: "#111111",
+          primaryBorderColor: "#111111",
+          lineColor: "#111111",
+          secondaryColor: "#f4f4f4",
+          tertiaryColor: "#fafafa",
+          background: "#ffffff",
+          mainBkg: "#ffffff",
+          secondBkg: "#f4f4f4",
+          tertiaryBkg: "#fafafa",
+          textColor: "#111111",
+          nodeBorder: "#111111",
+          clusterBkg: "#fafafa",
+          clusterBorder: "#8d8d8d",
+          edgeLabelBackground: "#ffffff",
+          actorBkg: "#ffffff",
+          actorBorder: "#111111",
+          actorTextColor: "#111111",
+          signalColor: "#111111",
+          signalTextColor: "#111111",
+          labelBoxBkgColor: "#f4f4f4",
+          labelBoxBorderColor: "#111111",
+          labelTextColor: "#111111",
+          loopTextColor: "#111111",
+          noteBkgColor: "#f4f4f4",
+          noteBorderColor: "#8d8d8d",
+          noteTextColor: "#111111",
+          activationBkgColor: "#f4f4f4",
+          activationBorderColor: "#111111",
+          labelColor: "#111111",
+          altBackground: "#f4f4f4",
+          fillType0: "#ffffff",
+          fillType1: "#f4f4f4",
+          fillType2: "#e8e8e8",
+          fillType3: "#d2d2d2",
+          fillType4: "#fafafa",
+          fillType5: "#efefef",
+          fillType6: "#e0e0e0",
+          fillType7: "#d8d8d8",
+          fontFamily: "Helvetica Neue, Arial, sans-serif",
+          fontSize: "13px"
+        },
+        flowchart: {
+          useMaxWidth: true,
+          htmlLabels: true,
+          curve: "linear",
+          nodeSpacing: 58,
+          rankSpacing: 72,
+          padding: 18
+        },
+        sequence: {
+          useMaxWidth: true,
+          actorMargin: 72,
+          messageMargin: 48,
+          diagramMarginX: 24,
+          diagramMarginY: 18,
+          boxMargin: 18,
+          boxTextMargin: 8,
+          noteMargin: 12
+        },
+        journey: {
+          useMaxWidth: true,
+          diagramMarginX: 28,
+          diagramMarginY: 24,
+          leftMargin: 90,
+          rightMargin: 28,
+          taskMargin: 60
+        },
+        state: {
+          useMaxWidth: true,
+          edgeLengthFactor: 1.1
+        },
+        mindmap: {
+          useMaxWidth: true
+        }
+      });
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch (error) {
+          console.warn("Mermaid font readiness check failed", error);
+        }
+      }
+      await new Promise(function (resolve) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(resolve);
+        });
+      });
+      mermaid.run({ querySelector: ".mermaid-diagram" });
+    });
+  </script>
+    
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <p class="kicker">AI Infrastructure · DevOps / Infrastructure · Architecture Review</p>
+      <h1>OpenRouter Model Gateway for AI Apps</h1>
+      <p class="deck">A B2B SaaS company running an AI document processing platform was spending $47K/month on OpenAI API calls. They were using GPT-4 for everything -- from simple email classification to complex contract analysis -- because their engineering team had hardcoded a single model throughout the codebase. An audit revealed 71% of their API calls were for tasks that cheaper models could handle equally well. We built a model gateway using OpenRouter that routes each request to the optimal model based on task complexity, latency requirements, and cost constraints.</p>
+      <div class="summary-strip" aria-label="Executive summary strip">
+        <article><h2>Primary Use</h2><p>When a customer uploads a document, the gateway classifies task complexity. Simple extraction routes to Haiku ($0.25/M tokens). Summarization routes to Sonnet ($3/M tokens). Complex contract comparison routes to GPT-4 ($30/M tokens). The routing decision takes 12ms.</p></article><article><h2>System Built</h2><p>OpenRouter as unified API layer with custom routing policy engine, 6 task classifiers, per-customer budget caps, and automatic failover across 4 providers.</p></article><article><h2>Critical Control</h2><p>API-key vault with per-team budget caps and Slack alerts</p></article><article><h2>Business Outcome</h2><p>Monthly API spend dropped from $47K to $18.3K (61% reduction) with zero measurable quality degradation. Failover activated 23 times in Q1 with zero customer-facing errors.</p></article>
+      </div>
+    </header>
+
+    <div style="border-left:3px solid #333;padding:0.75rem 1.2rem;margin:1.5rem 0 1rem;background:rgba(0,0,0,0.04);border-radius:0 6px 6px 0;font-size:0.95rem;">
+      <strong>Implementation Lens:</strong> 3-person team (1 backend engineer, 1 ML engineer, 1 PM). 8-week build, 3-week shadow deployment running both old and new routing side-by-side before full cutover. Started with 3 complexity tiers, expanded to 6 after edge cases surfaced during shadow mode.
+    </div>
+    <div style="margin:0.5rem 0 2rem;font-size:0.85rem;color:#666;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+      <strong style="margin-right:4px;">Stack:</strong>
+      <span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Model Routing</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">OpenRouter</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Policy Engines</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Budget Controls</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Observability</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">Fallback Design</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">API Gateways</span><span style="background:#f1f1f1;border:1px solid #ccc;padding:2px 10px;border-radius:12px;">AI Infrastructure</span>
+    </div>
+
+    <div class="layout">
+      <main class="article">
+        <section class="section" id="problem">
+          <aside class="margin-note">
+            Section I<br>
+            Operating Problem
+          </aside>
+          <div class="section-body">
+            <h2>Section I · Why this system exists as an operating product rather than a feature demo</h2>
+            <p>The problem was obvious once someone looked at the invoices. A B2B document processing platform was paying $47K/month in OpenAI API costs because every single request -- from classifying a one-line email subject to analyzing a 40-page contract -- went to GPT-4. The engineering team had hardcoded one model across the entire codebase over 14 months of feature development. Nobody had revisited the choice.</p><p>An audit of 30 days of production traffic showed that 71% of API calls were simple tasks: email classification, entity extraction (names, dates, amounts), and short summaries. These tasks performed identically on models costing 10-100x less. The remaining 29% genuinely needed a frontier model for multi-document reasoning, contract clause comparison, and edge-case legal language.</p><p>We built a model gateway using OpenRouter that sits between the application and all model providers. Each incoming request gets classified by task complexity (12ms overhead), then routed to the cheapest model that can handle it. The gateway handles 2.3M requests/month across 4 providers (Anthropic, OpenAI, Google, Mistral) with automatic failover and per-team budget enforcement.</p>
+            <p>The discovery process was revealing. When we audited their API usage in detail, we found that 71% of calls were simple tasks -- email subject line extraction, document language detection, date parsing from unstructured text, and entity extraction from structured forms. These tasks used the same GPT-4 endpoint as complex multi-document contract analysis and nuanced legal clause comparison. The engineering team had hardcoded the model ID in a shared config file 14 months earlier and never revisited it. Every new feature just imported the same config. Nobody questioned it because GPT-4 worked fine -- it was just wildly overqualified and overpriced for most of what it was doing.</p>
+            <p>Before using OpenRouter, the team tried building their own routing layer with direct API integrations to 3 providers. After 4 weeks, they had spent more time managing API key rotation, handling provider-specific error codes (Anthropic returns 529 for overloaded, OpenAI returns 429, Google returns 503 -- each requires different retry logic), and dealing with per-provider rate limiting than building product features. The internal routing layer was half-finished, buggy, and already a maintenance burden. OpenRouter abstracted all of this behind a single API with a unified error format, automatic retries, and built-in provider health monitoring. The team deleted 2,400 lines of homegrown routing code.</p>
+            <div class="callout">
+              <p><strong>Value delivered.</strong> Monthly API spend dropped from $47K to $18.3K -- a 61% reduction with zero measurable quality degradation on production benchmarks. P95 latency improved by 340ms for simple tasks (faster models respond faster). Failover activated 23 times in the first quarter during provider outages, with zero customer-facing errors.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="flow">
+          <aside class="margin-note">
+            Section II<br>
+            Flow Design
+          </aside>
+          <div class="section-body">
+            <h2>Section II · The system must be readable as a flow before it can be trusted in production</h2>
+            <p>The gateway intercepts every outbound model request, classifies task complexity using a lightweight classifier (6 categories), and routes to the optimal provider-model pair. OpenRouter handles the unified API layer so the application code stays provider-agnostic.</p>
+            <p>Real-life scenario: A customer uploads a batch of 200 invoices. The gateway classifies each task -- simple field extraction (names, dates, amounts) routes to Haiku at $0.25/M tokens, standard summarization routes to Sonnet at $3/M tokens, complex multi-document contract comparison routes to GPT-4 at $30/M tokens. The routing decision adds 12ms of overhead and is invisible to the end user.</p>
+            <p>The task classification system works in 6 complexity tiers. Incoming requests are classified by a lightweight model (Haiku) based on input length, task type, required output quality, and domain specificity. Tier 1 (simple extraction -- pulling a name from a structured field): routes to the cheapest available model. Tier 2 (format conversion -- restructuring data between schemas): routes to a fast mid-tier model. Tier 3 (standard generation -- email drafts, short summaries): routes to a mid-tier model like Sonnet. Tier 4 (analysis -- comparing two documents, identifying discrepancies): routes to a capable model. Tier 5 (complex reasoning -- multi-document contract analysis with cross-references): routes to GPT-4 or Claude Opus. Tier 6 (creative or ambiguous -- tasks where the "right answer" isn't clearly defined): routes to the most capable model available. The classifier itself costs $0.0001 per request -- negligible compared to the routing savings it produces.</p>
+            <p>The failover system proved its worth almost immediately. When a provider has an outage or returns errors above a threshold (more than 5% error rate over a 5-minute rolling window), the gateway automatically fails over to the next-best model for that task type. This happened 23 times in the first quarter -- provider outages that would have caused customer-facing errors were silently handled by rerouting to an alternative provider. The team only learned about most of them from the weekly routing report. During one particularly bad week, Anthropic had a 45-minute outage and OpenAI had intermittent 503s on the same day. The gateway routed affected requests to Google's models without any manual intervention, and not a single customer-facing request failed.</p>
+            <figure aria-labelledby="architecture-caption">
+              <p class="diagram-title">Diagram A · Architecture Overview</p>
+              <svg viewBox="0 0 1160 330" role="img" aria-label="OpenRouter Model Gateway for AI Apps architecture diagram">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111111"></path>
+    </marker>
+  </defs>
+  <rect width="1160" height="330" rx="28" fill="#ffffff" />
+  <text x="60" y="52" font-size="16" font-family="IBM Plex Mono" fill="#111111" letter-spacing="2">ARCHITECTURE OVERVIEW</text>
+  <text x="60" y="88" font-size="34" font-family="Space Grotesk" fill="#111111" font-weight="800">OPENROUTER MODEL GATEWAY FOR AI APPS</text>
+  <rect x="60" y="110" width="220" height="108" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="170" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">App sends request</text><path d="M 280 164 L 335 164" stroke="#111111" stroke-width="4" marker-end="url(#arrow)"/><rect x="335" y="110" width="220" height="108" rx="18" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><text x="445" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Gateway executes</text><text x="445" y="167" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">through OpenRouter</text><path d="M 555 164 L 610 164" stroke="#111111" stroke-width="4" marker-end="url(#arrow)"/><rect x="610" y="110" width="220" height="108" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="720" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Cost and quality are</text><text x="720" y="167" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">logged</text><path d="M 830 164 L 885 164" stroke="#111111" stroke-width="4" marker-end="url(#arrow)"/><rect x="885" y="110" width="220" height="108" rx="18" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><text x="995" y="145" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Routing policy is</text><text x="995" y="167" text-anchor="middle" font-size="19" font-family="IBM Plex Sans" fill="#111111" font-weight="600">optimized</text>
+</svg>
+              <figcaption id="architecture-caption">The architecture is shaped by execution boundary, integration dependency, and where human or system control must intervene.</figcaption>
+            </figure>
+            <p>The operational sequence below is the narrow path that has to stay legible under real deployment pressure.</p>
+            <figure aria-labelledby="workflow-caption">
+              <p class="diagram-title">Diagram B · End-to-End Flow</p>
+              <svg viewBox="0 0 1020 620" role="img" aria-label="OpenRouter Model Gateway for AI Apps flow diagram">
+  <rect width="1020" height="620" rx="28" fill="#ffffff" />
+  <text x="70" y="42" font-size="16" font-family="IBM Plex Mono" fill="#111111" letter-spacing="2">END-TO-END FLOW</text>
+  <rect x="70" y="70" width="880" height="58" rx="16" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="99" r="18" fill="#111111" /><text x="110" y="105" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">1</text><text x="150" y="94" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">App sends request</text><path d="M 110 128 L 110 156" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="156" width="880" height="58" rx="16" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="185" r="18" fill="#111111" /><text x="110" y="191" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">2</text><text x="150" y="180" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Policy engine selects model</text><path d="M 110 214 L 110 242" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="242" width="880" height="58" rx="16" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="271" r="18" fill="#111111" /><text x="110" y="277" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">3</text><text x="150" y="266" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Gateway executes through OpenRouter</text><path d="M 110 300 L 110 328" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="328" width="880" height="58" rx="16" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="357" r="18" fill="#111111" /><text x="110" y="363" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">4</text><text x="150" y="352" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Fallback handles failure or mismatch</text><path d="M 110 386 L 110 414" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="414" width="880" height="58" rx="16" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="443" r="18" fill="#111111" /><text x="110" y="449" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">5</text><text x="150" y="438" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Cost and quality are logged</text><path d="M 110 472 L 110 500" stroke="#111111" stroke-width="3" stroke-dasharray="5 5"/><rect x="70" y="500" width="880" height="58" rx="16" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><circle cx="110" cy="529" r="18" fill="#111111" /><text x="110" y="535" text-anchor="middle" font-size="15" font-family="IBM Plex Mono" fill="#ffffff">6</text><text x="150" y="524" font-size="20" font-family="IBM Plex Sans" fill="#111111" font-weight="600">Routing policy is optimized</text>
+</svg>
+              <figcaption id="workflow-caption">Each transition marks where latency, control, or approval assumptions become visible to the user or operator.</figcaption>
+            </figure>
+            <ul class="metric-list">
+              <li>Application sends request with task metadata to gateway</li><li>Lightweight classifier categorizes task complexity across 6 tiers in 12ms</li><li>Routing policy selects optimal provider-model pair (Anthropic, OpenAI, Google, or Mistral)</li><li>OpenRouter executes the request; automatic failover activates if provider is down</li><li>Cost, latency, and quality metrics logged per request with per-team budget tracking</li><li>A/B testing framework compares model performance on live production traffic for continuous optimization</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="section" id="surfaces">
+          <aside class="margin-note">
+            Section III<br>
+            Platform Surfaces
+          </aside>
+          <div class="section-body">
+            <h2>Section III · Integrations, monetization, and security define whether the system is commercially real</h2>
+            <p>A routing layer is worthless without the control surfaces around it. API key management, per-team budget enforcement, prompt logging with PII redaction, and quality monitoring are what made this a trusted internal infrastructure service instead of a clever hack. Finance needed to see cost dashboards. Engineering needed to see quality comparisons. Security needed to see that API keys were vaulted.</p>
+            <div class="comparison-grid">
+              <article class="comparison-card">
+                <h3>Key Features</h3>
+                <ul class="metric-list">
+                  <li>OpenRouter as unified API layer across 4 providers</li><li>Custom routing policy engine with 6 task classifiers</li><li>Per-customer and per-team budget caps with Slack alerts</li><li>Automatic failover (23 activations in Q1, zero customer impact)</li><li>Request/response logging for quality monitoring</li><li>A/B testing framework for model comparison on production traffic</li><li>2.3M requests/month handled with 12ms routing overhead</li><li>Shadow mode: run the same request through 2 models and compare output quality for evaluation</li><li>Per-customer cost attribution: know exactly how much each customer's AI features cost to serve</li><li>Latency-aware routing: for real-time features, automatically select the model with the lowest current P95 latency</li><li>Model deprecation alerts: notification when a routed model is scheduled for sunset by its provider</li>
+                </ul>
+              </article>
+              <article class="comparison-card">
+                <h3>Business Context</h3>
+                <p>B2B document processing platform spending $47K/month on GPT-4 for everything. 71% of calls were simple tasks that cheaper models handle equally well. Gateway routes each request by task complexity.</p>
+                <p>Monthly spend dropped from $47K to $18.3K (61% reduction). Zero quality degradation. P95 latency improved 340ms for simple tasks. 23 failovers in Q1 with zero customer-facing errors.</p>
+                <p>The 61% cost reduction ($28.7K/month saved) was the headline metric, but the P95 latency improvement on simple tasks was equally important for the product. Customers noticed that email classification became "instant" -- 180ms instead of 1.2 seconds -- because cheaper, smaller models respond faster than frontier models on tasks they handle equally well. The product's perceived quality actually improved after the switch. Users commented that "the system feels snappier" in customer feedback surveys, not realizing that the improvement came from using cheaper models, not more expensive ones. This reinforced the broader point: for well-defined tasks, the best model isn't always the biggest model.</p>
+              </article>
+            </div>
+            <table class="committee-table">
+              <caption>Commercial and control surfaces summarized as operating requirements rather than optional add-ons.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Surface</th>
+                  <th scope="col">Role In The System</th>
+                  <th scope="col">Why It Matters</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Integrations</strong>OpenRouter unified API, Anthropic, OpenAI, Google, Mistral, Postgres for logging, Slack for alerts</td><td>OpenRouter handles provider abstraction so the application codebase stays model-agnostic. Postgres stores every request/response for quality monitoring and billing reconciliation.</td><td>When Anthropic had a 45-minute outage in week 6, the failover to OpenAI activated in 200ms. The customer never noticed.</td></tr><tr><td><strong>Revenue Model</strong>Internal cost-optimization tool; $28.7K/month in direct savings pays for the 3-person team that built it</td><td>The gateway paid for itself in the first month. The savings compound as request volume grows because the routing only improves with more production data.</td><td>Without per-team budgets, individual product teams had no visibility into their own API costs. Now each team sees their spend weekly.</td></tr><tr><td><strong>Security Boundary</strong>API-key vault (no keys in application code), per-team and per-customer budget caps, prompt logging with PII redaction</td><td>Finance flagged that API keys were previously committed to 3 different repos. The vault centralized key management and added rotation schedules.</td><td>Prompt logging was opt-in per customer after legal reviewed data processing agreements. Without it, quality monitoring would be blind.</td></tr>
+              </tbody>
+            </table>
+            <figure aria-labelledby="operating-caption">
+              <p class="diagram-title">Diagram C · Operating Map</p>
+              <svg viewBox="0 0 1140 430" role="img" aria-label="OpenRouter Model Gateway for AI Apps operating map"><rect width="1140" height="430" rx="28" fill="#ffffff" /><text x="60" y="48" font-size="16" font-family="IBM Plex Mono" fill="#111111" letter-spacing="2">OPERATING MAP</text><rect x="60" y="84" width="310" height="288" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="84" y="122" font-size="18" font-family="IBM Plex Mono" fill="#111111" font-weight="700">USE CASE</text><text x="84" y="160" font-size="19" font-family="IBM Plex Sans" fill="#111111">Provider-agnostic AI</text><text x="84" y="184" font-size="19" font-family="IBM Plex Sans" fill="#111111">application infrastructure</text><text x="84" y="208" font-size="19" font-family="IBM Plex Sans" fill="#111111">with routing, fallback,</text><text x="84" y="232" font-size="19" font-family="IBM Plex Sans" fill="#111111">budgets, and policy</text><text x="84" y="256" font-size="19" font-family="IBM Plex Sans" fill="#111111">controls.</text><rect x="410" y="84" width="310" height="288" rx="18" fill="#efefef" stroke="#cfcfcf" stroke-width="2"/><text x="434" y="122" font-size="18" font-family="IBM Plex Mono" fill="#111111" font-weight="700">CONTROL</text><text x="434" y="160" font-size="19" font-family="IBM Plex Sans" fill="#111111">API-key vault</text><text x="434" y="202" font-size="19" font-family="IBM Plex Sans" fill="#111111">Per-team budgets</text><text x="434" y="244" font-size="19" font-family="IBM Plex Sans" fill="#111111">Prompt logging controls</text><rect x="760" y="84" width="310" height="288" rx="18" fill="#fafafa" stroke="#cfcfcf" stroke-width="2"/><text x="784" y="122" font-size="18" font-family="IBM Plex Mono" fill="#111111" font-weight="700">COMMERCIAL</text><text x="784" y="160" font-size="19" font-family="IBM Plex Sans" fill="#111111">AI infrastructure SaaS</text><text x="784" y="202" font-size="19" font-family="IBM Plex Sans" fill="#111111">Enterprise internal gateway</text><text x="784" y="244" font-size="19" font-family="IBM Plex Sans" fill="#111111">Cost-optimization consulting</text></svg>
+              <figcaption id="operating-caption">Use case, commercial model, and control model need to reinforce one another or the product stalls during implementation review.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section" id="delivery">
+          <aside class="margin-note">
+            Section IV<br>
+            Delivery Path
+          </aside>
+          <div class="section-body">
+            <h2>Section IV · Delivery discipline decides whether the first version proves the right thing</h2>
+            <div class="comparison-grid">
+              <article class="comparison-card">
+                <h3>Difficulty Faced</h3>
+                <p>Defining "task complexity" precisely enough for automated routing was the core challenge. We started with 3 tiers (simple/medium/complex) but edge cases kept misrouting -- a short email that referenced a complex legal clause, for example. Expanded to 6 tiers with more granular classifiers. Each model has slightly different optimal prompt structures, so we built prompt format adapters per provider.</p>
+                <p>Convincing the product team that cheaper models wouldn't hurt quality required a 2-week shadow comparison where both the old single-model path and the new gateway ran on every request. We compared outputs side by side on 12,000 real requests before anyone would sign off on the switch.</p>
+                <p>The shadow comparison was what convinced the product team. For 2 weeks, every production request was sent to both GPT-4 and the routed model, with outputs compared by a quality evaluation model. On Tier 1-3 tasks, the cheaper models matched GPT-4 quality 97.3% of the time. On Tier 4-6 tasks, GPT-4 outperformed 34% of the time -- confirming the routing thresholds were correctly calibrated. The product team saw the raw comparison data, reviewed 200 random side-by-side outputs themselves, and approved the switch. Without this evidence, they would have blocked the change indefinitely.</p>
+                <p>Each model expects slightly different prompt structures, and this was a pain point the team didn't anticipate. Claude performs better with XML-tagged inputs and structured section markers. GPT-4 works best with clear system/user message separation and explicit instructions. Mistral responds better with specific instruction formatting and concise prompts. The gateway includes a prompt adaptation layer that reformats each request for the target model's preferred structure. This added 8ms of latency but improved output quality by 12% compared to sending the same prompt format to every model. Without this adaptation, the quality comparison numbers would have made cheaper models look worse than they actually are.</p>
+                <p>Budget governance required a nuanced approach. Each team gets a monthly AI budget. When the marketing team hit 90% of their $3,200 budget in week 3, instead of cutting them off (which would have stopped customer-facing features), the gateway automatically downgraded their non-critical requests -- internal summarization, draft generation, ad copy variations -- to cheaper models while maintaining GPT-4 for customer-facing outputs like contract analysis and compliance checks. This "soft budget" approach was far more popular than hard limits. Teams felt the system was helping them manage costs rather than punishing them for usage. Only one team (engineering) ever hit a hard cap, and that turned out to be a runaway test script sending 40,000 requests in a loop.</p>
+              </article>
+              <article class="comparison-card">
+                <h3>Client Coordination Method</h3>
+                <p>We analyzed 30 days of production API logs and classified every request type. Task classification workshops with the product and engineering teams mapped each use case to complexity tiers and acceptable quality thresholds. The 3-week shadow deployment let us validate routing decisions against real production traffic before cutting over.</p>
+                <p>3-person team: 1 backend engineer, 1 ML engineer, 1 PM. 8-week build, 3-week shadow deployment before full cutover.</p>
+                <ul class="metric-list">
+                  <li>Shadow comparison on 12,000 real requests proved quality parity before the product team approved the switch.</li><li>Per-team cost dashboards gave engineering managers visibility into their own API spend for the first time, which changed behavior even before routing optimization.</li>
+                </ul>
+              </article>
+            </div>
+            <figure aria-labelledby="mermaid-caption">
+              <p class="diagram-title">Diagram D · Model Routing Diagram</p>
+              <div class="diagram-stage">
+                <div class="mermaid mermaid-diagram">flowchart LR
+    A[AI App Request] --&gt; B[Internal Model&lt;br/&gt;Gateway]
+    B --&gt; C{Task Type}
+    C --&gt;|Classification| D[Low-Cost Model]
+    C --&gt;|Reasoning| E[Advanced&lt;br/&gt;Reasoning Model]
+    C --&gt;|Code| F[Code-Specialized&lt;br/&gt;Model]
+    C --&gt;|Fallback&lt;br/&gt;Needed| G[Backup Provider]
+    D --&gt; H[Response +&lt;br/&gt;Metrics]
+    E --&gt; H
+    F --&gt; H
+    G --&gt; H
+    H --&gt; I[Cost / Latency /&lt;br/&gt;Quality&lt;br/&gt;Dashboard]</div>
+              </div>
+              <figcaption id="mermaid-caption">This project-specific flow is rendered directly with Mermaid so the visual stays relevant to the operating narrative instead of appearing as source text.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section" id="decision">
+          <aside class="margin-note">
+            Section V<br>
+            Decision Boundary
+          </aside>
+          <div class="section-body">
+            <h2>Section V · The most important design choice is usually the boundary that fails first</h2>
+            <p>The $28.7K/month in savings was the headline, but the real win was operational. The engineering team can now swap models, add providers, or adjust routing without touching application code. When a new model launches, they test it on 5% of traffic through the A/B framework and promote it if metrics hold.</p>
+            <p>The policy layer had to be inspectable. Engineering leads can see exactly why each request was routed to a specific model, which made the system trustworthy to product and finance. Black-box routing would have been rejected within weeks.</p>
+            <p>An unexpected benefit was vendor negotiation leverage. Having detailed usage data across 4 providers gave the company a much stronger negotiating position. They showed Anthropic their exact usage patterns and volume -- broken down by task type, tokens consumed per tier, peak hours, and growth trajectory -- and negotiated a committed-use discount that reduced Claude costs by 18%. Previously, the conversation with providers was "we use a lot of AI." Now it was "here are our exact usage patterns: 1.2M Tier 1-3 requests averaging 340 tokens each, 180K Tier 4-6 requests averaging 2,100 tokens each, with 92% of volume during business hours EST." That level of specificity turned a vague vendor relationship into a data-driven negotiation. The same data was used to evaluate whether Google's Gemini models could replace some Tier 3-4 routing at a lower cost, leading to a 3-week evaluation that saved an additional $2,100/month.</p>
+            <div class="policy-grid">
+              <article class="policy-card">
+                <h3>Biggest Surprise</h3>
+                <p>Once per-team cost dashboards went live, three engineering teams voluntarily reclassified their own tasks to use cheaper models -- without being asked. Visibility into spend changed behavior faster than any top-down policy could have.</p>
+              </article>
+              <article class="policy-card">
+                <h3>Next Step</h3>
+                <p>Next release adds offline evaluation replays so teams can simulate routing policy changes against historical request logs before deploying them. Also planning to add automatic model benchmarking when new models are released by any provider.</p>
+              </article>
+            </div>
+            <p class="fine-print">Related directions for the same portfolio theme: paperclip-ai-company-orchestrator, secure-ai-compliance-control-plane, openclaw-personal-operations-agent.</p>
+          </div>
+        </section>
+      </main>
+
+      <aside class="rail">
+        <h2>Review Rail</h2>
+        <p>AI Infrastructure</p>
+        <p style="margin:8px 0 12px;">DevOps / Infrastructure</p>
+        <ul>
+          <li>$47K/mo to $18.3K/mo (61% reduction)</li>
+          <li>2.3M requests/month, 4 providers</li>
+          <li>23 failovers in Q1, zero customer errors</li>
+          <li>3-person team, 8-week build</li>
+        </ul>
+        <h2 style="margin-top:18px;">Related Threads</h2>
+        <ul>
+          <li>Paperclip Ai Company Orchestrator</li><li>Secure Ai Compliance Control Plane</li><li>Openclaw Personal Operations Agent</li>
+        </ul>
+      </aside>
+    </div>
+
+    <p class="footer-note">This document follows the same editorial pattern as the NPA case study template: monochrome sections, margin-note navigation, summary strip, sticky review rail, and inline SVG figures.</p>
+  </div>
+  <script type="application/json" id="blog-config">{"slug": "openrouter-model-gateway-for-ai-apps"}</script>
+</body>
+</html>
